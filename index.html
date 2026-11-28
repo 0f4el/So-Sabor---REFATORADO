@@ -167,7 +167,7 @@
       <header class="section-head">
         <span class="eyebrow">Combos</span>
         <h2>Escolha um combo pronto ou monte o seu.</h2>
-        <p class="section-desc">Todos os combos disponíveis também com <strong>arroz integral</strong> — é só avisar nas observações do pedido.</p>
+        <p class="section-desc">O preço exibido em cada combo pronto é fechado. Todos os combos disponíveis também com <strong>arroz integral</strong> — é só avisar nas observações do pedido.</p>
       </header>
 
       <div class="combos-grid" id="combosGrid">
@@ -337,6 +337,11 @@
             <input type="text" id="c_nome" name="nome" required autocomplete="name" placeholder="Seu nome">
           </div>
 
+          <div class="form-row">
+            <label for="c_telefone">Telefone / WhatsApp *</label>
+            <input type="tel" id="c_telefone" name="telefone" required autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000" maxlength="16">
+          </div>
+
           <fieldset class="form-fieldset">
             <legend>Endereço de entrega</legend>
             <div class="form-grid-2">
@@ -349,9 +354,15 @@
                 <input type="text" id="c_bairro" name="bairro" required placeholder="Ex: Savassi">
               </div>
             </div>
-            <div class="form-row">
-              <label for="c_endereco">Rua e número *</label>
-              <input type="text" id="c_endereco" name="endereco" required placeholder="Ex: Rua das Flores, 123">
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label for="c_rua">Rua *</label>
+                <input type="text" id="c_rua" name="rua" required autocomplete="street-address" placeholder="Ex: Rua das Flores">
+              </div>
+              <div class="form-row">
+                <label for="c_numero">Número *</label>
+                <input type="text" id="c_numero" name="numero" required placeholder="Ex: 123 ou S/N">
+              </div>
             </div>
           </fieldset>
 
@@ -508,9 +519,9 @@
   =========================================================== -->
   <script src="js/config.js?v=4"></script>
   <script src="js/data.js?v=4"></script>
-  <script src="js/cart.js?v=4"></script>
-  <script src="js/ui.js?v=4"></script>
-  <script src="js/checkout.js?v=4"></script>
+  <script src="js/cart.js?v=5"></script>
+  <script src="js/ui.js?v=5"></script>
+  <script src="js/checkout.js?v=7"></script>
   <script src="js/app.js?v=4"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ Sistema completo de vendas de marmitas desenvolvido com **Flask** e banco de dad
 - ✅ **Upload de imagens** com validação e segurança
 - ✅ **Sistema de categorias** (Frango, Carne, Porco, Peixe, Low Carb, Outros)
 - ✅ **Carrinho de compras** funcional
-- ✅ **Checkout via WhatsApp** integrado
+- ✅ **Checkout via WhatsApp** integrado, com salvamento do pedido no banco
 - ✅ **Totalmente responsivo**
 
 ## 📁 Estrutura do projeto
@@ -124,7 +124,9 @@ Para usar PostgreSQL, configure no `.env`:
 DATABASE_URL=postgresql://usuario:senha@host:5432/so_sabor
 ```
 
-### Modelo de Dados (Tabela: marmitas)
+### Modelo de Dados
+
+#### Tabela: `marmitas`
 - `id` - Chave primária
 - `slug` - Identificador único para URLs
 - `nome` - Nome da marmita
@@ -135,11 +137,20 @@ DATABASE_URL=postgresql://usuario:senha@host:5432/so_sabor
 - `criado_em` - Data de criação
 - `atualizado_em` - Data da última atualização
 
+#### Tabela: `pedidos`
+- `id` - Chave primária do pedido
+- `nome`, `telefone` - Dados de contato do cliente
+- `cep`, `bairro`, `rua`, `numero` - Endereço de entrega
+- `forma_pagamento` - Pix, dinheiro, crédito ou débito
+- `observacoes` - Observações opcionais do cliente
+- `criado_em` - Data e hora de registro do pedido
+
 ## 📱 API Endpoints
 
 ### Frontend
 - `GET /` - Página principal
 - `GET /api/marmitas` - Lista todas as marmitas (JSON)
+- `POST /api/pedidos` - Salva os dados informados pelo cliente no checkout
 
 ### Administrativo
 - `GET /admin` - Login do painel

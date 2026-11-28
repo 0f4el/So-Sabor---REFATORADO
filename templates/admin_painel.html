@@ -451,6 +451,184 @@
       color: var(--gray-500);
     }
 
+    /* ========== KANBAN BOARD ========== */
+    .kanban-board {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 48px;
+      min-height: 400px;
+    }
+
+    .kanban-column {
+      flex: 1;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .kanban-column-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 12px 12px 0 0;
+    }
+
+    .kanban-column-header h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kanban-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--gray-200);
+      color: var(--gray-600);
+    }
+
+    .kanban-column[data-status="aguardando"] .kanban-column-header { background: #fef3c7; border-bottom-color: #fde68a; }
+    .kanban-column[data-status="aguardando"] .kanban-column-header h3 { color: #92400e; }
+    .kanban-column[data-status="aguardando"] .kanban-count { background: #fde68a; color: #92400e; }
+
+    .kanban-column[data-status="preparando"] .kanban-column-header { background: #dbeafe; border-bottom-color: #bfdbfe; }
+    .kanban-column[data-status="preparando"] .kanban-column-header h3 { color: #1e40af; }
+    .kanban-column[data-status="preparando"] .kanban-count { background: #bfdbfe; color: #1e40af; }
+
+    .kanban-column[data-status="entregue"] .kanban-column-header { background: var(--success-bg); border-bottom-color: #bbf7d0; }
+    .kanban-column[data-status="entregue"] .kanban-column-header h3 { color: var(--success-text); }
+    .kanban-column[data-status="entregue"] .kanban-count { background: #bbf7d0; color: var(--success-text); }
+
+    .kanban-cards {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      max-height: 500px;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: background-color 0.2s;
+    }
+
+    .kanban-cards.drag-over { background-color: rgba(40, 84, 48, 0.06); border-radius: 0 0 12px 12px; }
+
+    .kanban-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: grab;
+      transition: all 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      user-select: none;
+    }
+    .kanban-card:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); transform: translateY(-1px); }
+    .kanban-card:active { cursor: grabbing; }
+    .kanban-card.dragging { opacity: 0.5; transform: rotate(2deg); }
+
+    .kanban-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .kanban-card-id { font-size: 0.75rem; font-weight: 700; color: var(--gray-400); }
+    .kanban-card-time { font-size: 0.72rem; color: var(--gray-400); }
+    .kanban-card-name { font-size: 0.95rem; font-weight: 600; color: var(--gray-800); margin-bottom: 6px; }
+
+    .kanban-card-info { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .kanban-card-info span { font-size: 0.82rem; color: var(--gray-600); display: flex; align-items: center; gap: 5px; }
+
+    .kanban-whatsapp-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: #15803d;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 3px 6px;
+      margin: -2px -6px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .kanban-whatsapp-link:hover {
+      background-color: #dcfce7;
+      color: #166534;
+      text-decoration: none;
+      transform: translateX(2px);
+    }
+    .whatsapp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: #25D366;
+      color: white;
+      padding: 1px 6px;
+      border-radius: 10px;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+    }
+
+    .detail-whatsapp-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #15803d;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 6px 12px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      width: fit-content;
+    }
+    .detail-whatsapp-link:hover {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+      text-decoration: none;
+      box-shadow: 0 2px 6px rgba(37, 211, 102, 0.15);
+    }
+
+    .kanban-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .kanban-badge-payment { padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; background: #f0fdf4; color: #15803d; }
+
+    .btn-details {
+      padding: 5px 12px; border: 1px solid var(--gray-300); border-radius: 6px;
+      background: white; color: var(--gray-700); font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-details:hover { background: var(--green); color: white; border-color: var(--green); }
+
+    .kanban-empty { display: flex; align-items: center; justify-content: center; flex: 1; padding: 30px 16px; color: var(--gray-400); font-size: 0.85rem; text-align: center; font-style: italic; }
+
+    /* ========== MODAL DETALHES DO PEDIDO ========== */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .detail-grid .detail-full { grid-column: 1 / -1; }
+    .detail-item label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .detail-item span { display: block; font-size: 0.95rem; color: var(--gray-800); font-weight: 500; word-break: break-word; }
+    .detail-status-badge { display: inline-block; padding: 4px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; }
+    .detail-status-aguardando { background: #fef3c7; color: #92400e; }
+    .detail-status-preparando { background: #dbeafe; color: #1e40af; }
+    .detail-status-entregue { background: var(--success-bg); color: var(--success-text); }
+    .detail-obs { margin-top: 16px; padding: 12px 16px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; font-size: 0.9rem; color: var(--gray-700); line-height: 1.6; white-space: pre-wrap; }
+
+
     @media (max-width: 768px) {
       .header-content {
         flex-direction: column;
@@ -472,6 +650,14 @@
 
       .stats {
         grid-template-columns: 1fr;
+      }
+
+      .kanban-board {
+        flex-direction: column;
+      }
+
+      .kanban-column {
+        min-height: 200px;
       }
     }
   </style>
@@ -507,6 +693,10 @@
 
     <div class="stats">
       <div class="stat-card">
+        <div class="stat-label">Pedidos Aguardando</div>
+        <div class="stat-value" style="color: #92400e;">{{ pedidos|selectattr('status', 'equalto', 'aguardando')|list|length }}</div>
+      </div>
+      <div class="stat-card">
         <div class="stat-label">Total de Marmitas</div>
         <div class="stat-value">{{ marmitas|length }}</div>
       </div>
@@ -519,6 +709,133 @@
         <div class="stat-value">{{ marmitas|rejectattr('disponivel')|list|length }}</div>
       </div>
     </div>
+
+    <!-- ========== KANBAN: GESTÃO DE PEDIDOS ========== -->
+    <div class="section-header">
+      <h2>📋 Gestão de Pedidos</h2>
+      <span style="font-size: 0.9rem; color: var(--gray-500);">{{ pedidos|length }} pedido{{ 's' if pedidos|length != 1 else '' }} no total</span>
+    </div>
+
+    <div class="kanban-board" id="kanban-board">
+      <!-- Coluna: Aguardando -->
+      <div class="kanban-column" data-status="aguardando">
+        <div class="kanban-column-header">
+          <h3>⏳ Aguardando</h3>
+          <span class="kanban-count" id="count-aguardando">{{ pedidos|selectattr('status', 'equalto', 'aguardando')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" id="cards-aguardando">
+          {% for p in pedidos if p.status == 'aguardando' %}
+          <div class="kanban-card" draggable="true" data-pedido-id="{{ p.id }}">
+            <div class="kanban-card-header">
+              <span class="kanban-card-id">#{{ p.id }}</span>
+              <span class="kanban-card-time">{{ p.criado_em.strftime('%d/%m/%y %H:%M') if p.criado_em else '—' }}</span>
+            </div>
+            <div class="kanban-card-name">{{ p.nome }}</div>
+            <div class="kanban-card-info">
+              {% if p.whatsapp_url %}
+              <a href="{{ p.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="kanban-whatsapp-link" title="Conversar no WhatsApp com {{ p.nome }}" onclick="event.stopPropagation()">
+                <span>📱 {{ p.telefone }}</span>
+                <span class="whatsapp-badge">WhatsApp ↗</span>
+              </a>
+              {% else %}
+              <span>📱 {{ p.telefone }}</span>
+              {% endif %}
+              <span>💳 {{ {'pix': 'Pix', 'dinheiro': 'Dinheiro', 'credito': 'Crédito', 'debito': 'Débito'}.get(p.forma_pagamento, p.forma_pagamento) }}</span>
+            </div>
+            <div class="kanban-card-footer">
+              <span class="kanban-badge-payment">{{ {'pix': 'Pix', 'dinheiro': 'Dinheiro', 'credito': 'Crédito', 'debito': 'Débito'}.get(p.forma_pagamento, p.forma_pagamento) }}</span>
+              <button class="btn-details" type="button" onclick="verDetalhes({{ p.id }})">🔍 Ver detalhes</button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Coluna: Preparando -->
+      <div class="kanban-column" data-status="preparando">
+        <div class="kanban-column-header">
+          <h3>🔥 Preparando</h3>
+          <span class="kanban-count" id="count-preparando">{{ pedidos|selectattr('status', 'equalto', 'preparando')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" id="cards-preparando">
+          {% for p in pedidos if p.status == 'preparando' %}
+          <div class="kanban-card" draggable="true" data-pedido-id="{{ p.id }}">
+            <div class="kanban-card-header">
+              <span class="kanban-card-id">#{{ p.id }}</span>
+              <span class="kanban-card-time">{{ p.criado_em.strftime('%d/%m/%y %H:%M') if p.criado_em else '—' }}</span>
+            </div>
+            <div class="kanban-card-name">{{ p.nome }}</div>
+            <div class="kanban-card-info">
+              {% if p.whatsapp_url %}
+              <a href="{{ p.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="kanban-whatsapp-link" title="Conversar no WhatsApp com {{ p.nome }}" onclick="event.stopPropagation()">
+                <span>📱 {{ p.telefone }}</span>
+                <span class="whatsapp-badge">WhatsApp ↗</span>
+              </a>
+              {% else %}
+              <span>📱 {{ p.telefone }}</span>
+              {% endif %}
+              <span>💳 {{ {'pix': 'Pix', 'dinheiro': 'Dinheiro', 'credito': 'Crédito', 'debito': 'Débito'}.get(p.forma_pagamento, p.forma_pagamento) }}</span>
+            </div>
+            <div class="kanban-card-footer">
+              <span class="kanban-badge-payment">{{ {'pix': 'Pix', 'dinheiro': 'Dinheiro', 'credito': 'Crédito', 'debito': 'Débito'}.get(p.forma_pagamento, p.forma_pagamento) }}</span>
+              <button class="btn-details" type="button" onclick="verDetalhes({{ p.id }})">🔍 Ver detalhes</button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Coluna: Entregue -->
+      <div class="kanban-column" data-status="entregue">
+        <div class="kanban-column-header">
+          <h3>✅ Entregue</h3>
+          <span class="kanban-count" id="count-entregue">{{ pedidos|selectattr('status', 'equalto', 'entregue')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" id="cards-entregue">
+          {% for p in pedidos if p.status == 'entregue' %}
+          <div class="kanban-card" draggable="true" data-pedido-id="{{ p.id }}">
+            <div class="kanban-card-header">
+              <span class="kanban-card-id">#{{ p.id }}</span>
+              <span class="kanban-card-time">{{ p.criado_em.strftime('%d/%m/%y %H:%M') if p.criado_em else '—' }}</span>
+            </div>
+            <div class="kanban-card-name">{{ p.nome }}</div>
+            <div class="kanban-card-info">
+              {% if p.whatsapp_url %}
+              <a href="{{ p.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="kanban-whatsapp-link" title="Conversar no WhatsApp com {{ p.nome }}" onclick="event.stopPropagation()">
+                <span>📱 {{ p.telefone }}</span>
+                <span class="whatsapp-badge">WhatsApp ↗</span>
+              </a>
+              {% else %}
+              <span>📱 {{ p.telefone }}</span>
+              {% endif %}
+              <span>💳 {{ {'pix': 'Pix', 'dinheiro': 'Dinheiro', 'credito': 'Crédito', 'debito': 'Débito'}.get(p.forma_pagamento, p.forma_pagamento) }}</span>
+            </div>
+            <div class="kanban-card-footer">
+              <span class="kanban-badge-payment">{{ {'pix': 'Pix', 'dinheiro': 'Dinheiro', 'credito': 'Crédito', 'debito': 'Débito'}.get(p.forma_pagamento, p.forma_pagamento) }}</span>
+              <button class="btn-details" type="button" onclick="verDetalhes({{ p.id }})">🔍 Ver detalhes</button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== MODAL DETALHES DO PEDIDO ========== -->
+    <div class="modal" id="modal-pedido-detalhe">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="detalhe-titulo">Detalhes do Pedido</h3>
+        </div>
+        <div class="modal-body">
+          <div class="detail-grid" id="detalhe-conteudo"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="fecharModalDetalhe()">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== CATÁLOGO DE MARMITAS ========== -->
 
     <div class="section-header">
       <h2>Catálogo de Marmitas</h2>
@@ -705,6 +1022,169 @@
         setTimeout(() => msg.remove(), 300);
       });
     }, 5000);
+
+    /* ========================================================
+       KANBAN – Gestão de Pedidos (drag-and-drop + API)
+       ======================================================== */
+    const PEDIDOS_DATA = {{ pedidos_json|safe }};
+    const STATUS_LABELS = { aguardando: '⏳ Aguardando', preparando: '🔥 Preparando', entregue: '✅ Entregue' };
+    const PAGAMENTO_LABELS = { pix: 'Pix', dinheiro: 'Dinheiro', credito: 'Crédito', debito: 'Débito' };
+
+    function formatarData(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
+        + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHTML(str) {
+      const d = document.createElement('div');
+      d.textContent = str || '';
+      return d.innerHTML;
+    }
+
+    function getPagLabel(p) {
+      return p.forma_pagamento_label || PAGAMENTO_LABELS[p.forma_pagamento] || p.forma_pagamento;
+    }
+
+    function getWhatsappUrl(tel) {
+      if (!tel) return '#';
+      const digitos = String(tel).replace(/\D/g, '');
+      if (!digitos) return '#';
+      const prefixo = (digitos.length === 10 || digitos.length === 11) ? '55' : '';
+      return 'https://wa.me/' + prefixo + digitos;
+    }
+
+    function criarCardHTML(p) {
+      const div = document.createElement('div');
+      div.className = 'kanban-card';
+      div.draggable = true;
+      div.dataset.pedidoId = p.id;
+      const waUrl = p.whatsapp_url || getWhatsappUrl(p.telefone);
+      div.innerHTML =
+        '<div class="kanban-card-header"><span class="kanban-card-id">#' + p.id + '</span><span class="kanban-card-time">' + formatarData(p.criado_em) + '</span></div>' +
+        '<div class="kanban-card-name">' + escapeHTML(p.nome) + '</div>' +
+        '<div class="kanban-card-info">' +
+          '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer" class="kanban-whatsapp-link" title="Conversar no WhatsApp com ' + escapeHTML(p.nome) + '" onclick="event.stopPropagation()">' +
+            '<span>📱 ' + escapeHTML(p.telefone) + '</span>' +
+            '<span class="whatsapp-badge">WhatsApp ↗</span>' +
+          '</a>' +
+          '<span>💳 ' + escapeHTML(getPagLabel(p)) + '</span>' +
+        '</div>' +
+        '<div class="kanban-card-footer"><span class="kanban-badge-payment">' + escapeHTML(getPagLabel(p)) + '</span>' +
+        '<button class="btn-details" type="button" onclick="verDetalhes(' + p.id + ')">🔍 Ver detalhes</button></div>';
+      div.addEventListener('dragstart', onDragStart);
+      div.addEventListener('dragend', onDragEnd);
+      return div;
+    }
+
+    function renderizarKanban() {
+      ['aguardando', 'preparando', 'entregue'].forEach(function(status) {
+        var container = document.getElementById('cards-' + status);
+        var filtrados = PEDIDOS_DATA.filter(function(p) { return p.status === status; });
+        container.innerHTML = '';
+        document.getElementById('count-' + status).textContent = filtrados.length;
+        if (filtrados.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'kanban-empty';
+          empty.textContent = 'Nenhum pedido aqui';
+          container.appendChild(empty);
+        } else {
+          filtrados.forEach(function(p) { container.appendChild(criarCardHTML(p)); });
+        }
+      });
+    }
+
+    /* --- Drag & Drop --- */
+    var draggedId = null;
+    function onDragStart(e) {
+      draggedId = e.target.dataset.pedidoId;
+      e.target.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', draggedId);
+    }
+    function onDragEnd(e) {
+      e.target.classList.remove('dragging');
+      document.querySelectorAll('.kanban-cards').forEach(function(c) { c.classList.remove('drag-over'); });
+    }
+
+    document.querySelectorAll('.kanban-cards').forEach(function(zone) {
+      zone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        zone.classList.add('drag-over');
+      });
+      zone.addEventListener('dragleave', function() { zone.classList.remove('drag-over'); });
+      zone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        zone.classList.remove('drag-over');
+        var pedidoId = e.dataTransfer.getData('text/plain');
+        var novoStatus = zone.id.replace('cards-', '');
+        atualizarStatusPedido(pedidoId, novoStatus);
+      });
+    });
+
+    function atualizarStatusPedido(pedidoId, novoStatus) {
+      fetch('/api/admin/pedidos/' + pedidoId + '/status', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: novoStatus }),
+      }).then(function(res) {
+        if (!res.ok) throw new Error('Falha ao atualizar');
+        return res.json();
+      }).then(function(data) {
+        var idx = PEDIDOS_DATA.findIndex(function(p) { return p.id == pedidoId; });
+        if (idx !== -1) PEDIDOS_DATA[idx] = data.pedido;
+        renderizarKanban();
+      }).catch(function(err) {
+        alert('Erro ao atualizar status do pedido. Tente novamente.');
+        console.error(err);
+      });
+    }
+
+    /* --- Ver Detalhes (modal) --- */
+    function verDetalhes(pedidoId) {
+      fetch('/api/admin/pedidos/' + pedidoId).then(function(res) {
+        if (!res.ok) throw new Error('Falha ao buscar detalhes');
+        return res.json();
+      }).then(function(p) {
+        document.getElementById('detalhe-titulo').textContent = 'Pedido #' + p.id;
+        var sc = 'detail-status-' + p.status;
+        var sl = STATUS_LABELS[p.status] || p.status;
+        var waUrl = p.whatsapp_url || getWhatsappUrl(p.telefone);
+        var html =
+          '<div class="detail-item"><label>Nome</label><span>' + escapeHTML(p.nome) + '</span></div>' +
+          '<div class="detail-item"><label>Telefone / WhatsApp</label>' +
+            '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer" class="detail-whatsapp-link" title="Abrir conversa no WhatsApp">' +
+              '📱 <span>' + escapeHTML(p.telefone) + '</span> <span class="whatsapp-badge">Abrir WhatsApp ↗</span>' +
+            '</a>' +
+          '</div>' +
+          '<div class="detail-item"><label>CEP</label><span>' + escapeHTML(p.cep) + '</span></div>' +
+          '<div class="detail-item"><label>Bairro</label><span>' + escapeHTML(p.bairro) + '</span></div>' +
+          '<div class="detail-item"><label>Rua</label><span>' + escapeHTML(p.rua) + '</span></div>' +
+          '<div class="detail-item"><label>Número</label><span>' + escapeHTML(p.numero) + '</span></div>' +
+          '<div class="detail-item"><label>Forma de Pagamento</label><span>' + escapeHTML(getPagLabel(p)) + '</span></div>' +
+          '<div class="detail-item"><label>Status</label><span class="detail-status-badge ' + sc + '">' + sl + '</span></div>' +
+          '<div class="detail-item detail-full"><label>Data do Pedido</label><span>' + formatarData(p.criado_em) + '</span></div>';
+        if (p.observacoes) {
+          html += '<div class="detail-item detail-full"><label>Observações</label><div class="detail-obs">' + escapeHTML(p.observacoes) + '</div></div>';
+        }
+        document.getElementById('detalhe-conteudo').innerHTML = html;
+        document.getElementById('modal-pedido-detalhe').classList.add('active');
+      }).catch(function(err) {
+        alert('Erro ao carregar detalhes do pedido.');
+        console.error(err);
+      });
+    }
+
+    function fecharModalDetalhe() {
+      document.getElementById('modal-pedido-detalhe').classList.remove('active');
+    }
+    document.getElementById('modal-pedido-detalhe').addEventListener('click', function(e) {
+      if (e.target === this) fecharModalDetalhe();
+    });
+
+    renderizarKanban();
   </script>
 </body>
 </html>

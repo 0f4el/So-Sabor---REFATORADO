@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import secrets
@@ -13,7 +14,7 @@ from werkzeug.security import check_password_hash
 from werkzeug.utils import secure_filename
 
 from catalog_seed import CATALOGO_INICIAL
-from models import Marmita, db
+from models import Marmita, Pedido, PEDIDO_STATUS, db
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -64,6 +65,7 @@ CATEGORY_LABELS = {
     "lowcarb": "Low Carb",
     "outros": "Outros",
 }
+PAYMENT_METHODS = {"pix", "dinheiro", "credito", "debito"}
 
 db.init_app(app)
 
@@ -147,6 +149,56 @@ def validate_marmita_form(form):
     return nome, descricao, categoria, estoque
 
 
+def validate_pedido_payload(payload):
+    """Valida e normaliza os dados públicos enviados pelo checkout."""
+    if not isinstance(payload, dict):
+        raise ValueError("Dados do pedido inválidos.")
+
+    def text(field):
+        value = payload.get(field, "")
+        return value.strip() if isinstance(value, str) else ""
+
+    def required(field, label, maximum):
+        value = text(field)
+        if not value:
+            raise ValueError(f"Informe {label}.")
+        if len(value) > maximum:
+            raise ValueError(f"{label.capitalize()} deve ter no máximo {maximum} caracteres.")
+        return value
+
+    nome = required("nome", "o nome", 120)
+    telefone = required("telefone", "o telefone/WhatsApp", 25)
+    telefone_digits = re.sub(r"\D", "", telefone)
+    if len(telefone_digits) not in {10, 11}:
+        raise ValueError("Informe um telefone/WhatsApp válido com DDD.")
+
+    cep_digits = re.sub(r"\D", "", required("cep", "o CEP", 9))
+    if len(cep_digits) != 8:
+        raise ValueError("Informe um CEP válido.")
+
+    bairro = required("bairro", "o bairro", 120)
+    rua = required("rua", "a rua", 180)
+    numero = required("numero", "o número", 20)
+    forma_pagamento = text("pagamento")
+    if forma_pagamento not in PAYMENT_METHODS:
+        raise ValueError("Selecione uma forma de pagamento válida.")
+
+    observacoes = text("observacoes")
+    if len(observacoes) > 2000:
+        raise ValueError("As observações devem ter no máximo 2.000 caracteres.")
+
+    return {
+        "nome": nome,
+        "telefone": telefone,
+        "cep": f"{cep_digits[:5]}-{cep_digits[5:]}",
+        "bairro": bairro,
+        "rua": rua,
+        "numero": numero,
+        "forma_pagamento": forma_pagamento,
+        "observacoes": observacoes,
+    }
+
+
 def csrf_token():
     token = session.get("csrf_token")
     if not token:
@@ -177,9 +229,12 @@ def admin_required(view):
 
 
 def render_admin(*, editar=None, erro=None, status=200, form_data=None):
+    pedidos = Pedido.query.order_by(Pedido.criado_em.desc()).all()
     return render_template(
         "admin_painel.html",
         marmitas=Marmita.query.order_by(Marmita.nome.asc()).all(),
+        pedidos=pedidos,
+        pedidos_json=json.dumps([p.to_dict() for p in pedidos]),
         editar=editar,
         erro=erro,
         sucesso=request.args.get("sucesso"),
@@ -214,12 +269,7 @@ def init_db_manual():
     """Rota utilitária para testar, atualizar colunas e forçar a criação das tabelas."""
     try:
         db.create_all()
-        # Adiciona coluna estoque se a tabela já existia sem ela
-        with db.engine.connect() as conn:
-            conn.execute(db.text("ALTER TABLE marmitas ADD COLUMN IF NOT EXISTS estoque INTEGER DEFAULT 10;"))
-            conn.execute(db.text("UPDATE marmitas SET disponivel = FALSE WHERE estoque <= 0;"))
-            conn.commit()
-
+        migrar_colunas()
         seed_catalog()
         total = Marmita.query.count()
         return jsonify({"status": "sucesso", "mensagem": "Tabelas e coluna de estoque verificadas com sucesso!", "total_marmitas": total})
@@ -227,6 +277,59 @@ def init_db_manual():
         import traceback
         return jsonify({"status": "erro", "detalhes": str(e), "traceback": traceback.format_exc()}), 500
 
+
+
+@app.post("/api/pedidos")
+def criar_pedido_api():
+    """Registra os dados preenchidos pelo cliente no checkout."""
+    try:
+        dados = validate_pedido_payload(request.get_json(silent=True))
+    except ValueError as error:
+        return jsonify({"erro": str(error)}), 400
+
+    try:
+        pedido = Pedido(**dados)
+        db.session.add(pedido)
+        db.session.commit()
+        return jsonify({"id": pedido.id, "mensagem": "Pedido salvo com sucesso."}), 201
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Não foi possível salvar o pedido.")
+        return jsonify({"erro": "Não foi possível salvar o pedido. Tente novamente."}), 500
+
+
+@app.get("/api/admin/pedidos")
+@admin_required
+def listar_pedidos_api():
+    """Retorna todos os pedidos para o quadro Kanban do painel."""
+    pedidos = Pedido.query.order_by(Pedido.criado_em.desc()).all()
+    return jsonify({"pedidos": [p.to_dict() for p in pedidos]})
+
+
+@app.get("/api/admin/pedidos/<int:pedido_id>")
+@admin_required
+def detalhe_pedido_api(pedido_id):
+    """Retorna os detalhes de um pedido específico."""
+    pedido = db.get_or_404(Pedido, pedido_id)
+    return jsonify(pedido.to_dict())
+
+
+@app.patch("/api/admin/pedidos/<int:pedido_id>/status")
+@admin_required
+def atualizar_status_pedido(pedido_id):
+    """Atualiza o status de um pedido (usado pelo drag-and-drop do Kanban)."""
+    pedido = db.get_or_404(Pedido, pedido_id)
+    payload = request.get_json(silent=True)
+    if not payload or "status" not in payload:
+        return jsonify({"erro": "Informe o novo status."}), 400
+
+    novo_status = payload["status"]
+    if novo_status not in PEDIDO_STATUS:
+        return jsonify({"erro": f"Status inválido. Use: {', '.join(PEDIDO_STATUS)}"}), 400
+
+    pedido.status = novo_status
+    db.session.commit()
+    return jsonify({"mensagem": "Status atualizado.", "pedido": pedido.to_dict()})
 
 
 @app.get("/api/marmitas")
@@ -388,12 +491,22 @@ def seed_catalog():
 
 
 def migrar_colunas():
-    """Garante que novas colunas adicionadas ao modelo existam no banco sem depender de rota manual."""
+    """Garante colunas adicionadas ao modelo em bancos existentes."""
     try:
-        with db.engine.connect() as conn:
-            conn.execute(db.text("ALTER TABLE marmitas ADD COLUMN IF NOT EXISTS estoque INTEGER DEFAULT 10;"))
-            conn.execute(db.text("UPDATE marmitas SET disponivel = FALSE WHERE estoque <= 0;"))
-            conn.commit()
+        with db.engine.begin() as conn:
+            tabelas = set(db.inspect(conn).get_table_names())
+            if "marmitas" in tabelas:
+                colunas = {coluna["name"] for coluna in db.inspect(conn).get_columns("marmitas")}
+                if "estoque" not in colunas:
+                    conn.execute(db.text("ALTER TABLE marmitas ADD COLUMN estoque INTEGER DEFAULT 10"))
+                conn.execute(db.text("UPDATE marmitas SET disponivel = FALSE WHERE estoque <= 0"))
+
+            if "pedidos" in tabelas:
+                colunas_pedidos = {coluna["name"] for coluna in db.inspect(conn).get_columns("pedidos")}
+                if "status" not in colunas_pedidos:
+                    conn.execute(db.text("ALTER TABLE pedidos ADD COLUMN status VARCHAR(20) DEFAULT 'aguardando' NOT NULL"))
+                # Garante que todos os pedidos tenham status válido
+                conn.execute(db.text("UPDATE pedidos SET status = 'aguardando' WHERE status IS NULL OR status = ''"))
     except Exception as e:
         import logging
         logging.warning(f"Aviso na migração automática de colunas: {e}")

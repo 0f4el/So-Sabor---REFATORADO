@@ -11,6 +11,9 @@ const Cart = (function() {
   // state: Map<flavorId, qtd>
   let items = new Map();
   let feijao = false;
+  // O desconto por quantidade existe apenas para a montagem livre no builder.
+  let pricingSource = 'manual'; // builder | ready-combo | manual
+  let readyCombo = null;
 
   // Eventos — qualquer parte da UI escuta e se re-renderiza
   const listeners = new Set();
@@ -20,23 +23,32 @@ const Cart = (function() {
   }
   function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
+  function setPricingSource(source) {
+    pricingSource = ['builder', 'ready-combo', 'manual'].includes(source) ? source : 'manual';
+    if (pricingSource !== 'ready-combo') readyCombo = null;
+  }
+
   /* --- CRUD --- */
-  function add(flavorId, qtd = 1) {
+  function add(flavorId, qtd = 1, source = 'builder') {
+    setPricingSource(source);
     const cur = items.get(flavorId) || 0;
     items.set(flavorId, cur + qtd);
     notify();
   }
-  function setQty(flavorId, qtd) {
+  function setQty(flavorId, qtd, source = 'builder') {
+    setPricingSource(source);
     if (qtd <= 0) items.delete(flavorId);
     else items.set(flavorId, qtd);
     notify();
   }
-  function remove(flavorId) {
+  function remove(flavorId, source = 'manual') {
+    setPricingSource(source);
     items.delete(flavorId);
     notify();
   }
   function clear() {
     items.clear();
+    setPricingSource('manual');
     notify();
   }
   function getQty(flavorId) { return items.get(flavorId) || 0; }
@@ -55,17 +67,27 @@ const Cart = (function() {
     combo.itens.forEach(({ flavorId, qtd }) => {
       if (qtd > 0) items.set(flavorId, (items.get(flavorId) || 0) + qtd);
     });
+
+    const preco = Number(combo.preco);
+    const qtd = Number(combo.qtd);
+    if (Number.isFinite(preco) && preco >= 0 && Number.isInteger(qtd) && qtd > 0) {
+      pricingSource = 'ready-combo';
+      readyCombo = {
+        id: String(combo.id || ''),
+        titulo: String(combo.titulo || 'Combo pronto'),
+        preco,
+        qtd,
+      };
+    } else {
+      setPricingSource('manual');
+    }
     notify();
   }
 
   /* --- Cálculo de preço ---
-     Regras:
-     - Total de marmitas: soma das quantidades
-     - Peixes: cada unidade tem +R$5 sobre o preço unitário base
-     - Faixas de combo:
-         20+ marmitas → combo20 (R$260) — peixes adicionam R$5 cada
-         10-19        → combo10 (R$180) — peixes adicionam R$5 cada
-         <10          → avulso R$19 + R$5 para peixes
+     - Combo pronto: preserva o preço fechado configurado no card.
+     - Monte seu combo: aplica automaticamente as faixas de 5, 10, 20 e 30.
+     - Pedido alterado no carrinho: usa preço unitário, sem faixa automática.
   */
   function calculate() {
     let totalMarmitas = 0;
@@ -83,13 +105,18 @@ const Cart = (function() {
       detalhes.push({ flavor: f, qtd });
     });
 
-    let subtotal = 0;
+    const comboProntoValido = pricingSource === 'ready-combo'
+      && readyCombo
+      && totalMarmitas === readyCombo.qtd;
+    const descontoAutomaticoAtivo = pricingSource === 'builder';
     let precoBase = 0;
     let faixa = 'avulso';
 
-    // REGRA LOW CARB: só aceita combo de 20 marmitas por R$300
-    // Se tem low carb, preço é sempre R$300 + acréscimo peixe (marmitas extras pelo unitário)
-    if (temLowCarb) {
+    if (comboProntoValido) {
+      // O preço fixo do card é preservado; não há faixa automática para combo pronto.
+      precoBase = readyCombo.preco;
+      faixa = 'combo-pronto';
+    } else if (descontoAutomaticoAtivo && temLowCarb) {
       if (totalMarmitas >= 20) {
         const extras = totalMarmitas - 20;
         precoBase = 300.00 + extras * (300.00 / 20);
@@ -98,7 +125,7 @@ const Cart = (function() {
         precoBase = 300.00;
       }
       faixa = 'combo20lowcarb';
-    } else if (totalMarmitas >= 30) {
+    } else if (descontoAutomaticoAtivo && totalMarmitas >= 30) {
       const grupos30 = Math.floor(totalMarmitas / 30);
       const resto = totalMarmitas % 30;
       const precoGrupo30 = CONFIG.precos.combo30;
@@ -115,7 +142,7 @@ const Cart = (function() {
         precoBase = grupos30 * precoGrupo30 + resto * unitCombo;
       }
       faixa = 'combo30';
-    } else if (totalMarmitas >= 20) {
+    } else if (descontoAutomaticoAtivo && totalMarmitas >= 20) {
       const resto = totalMarmitas - 20;
       const precoGrupo20 = CONFIG.precos.combo20;
       if (resto === 0) {
@@ -127,14 +154,14 @@ const Cart = (function() {
         precoBase = precoGrupo20 + resto * unitCombo;
       }
       faixa = 'combo20';
-    } else if (totalMarmitas >= 10) {
+    } else if (descontoAutomaticoAtivo && totalMarmitas >= 10) {
       precoBase = CONFIG.precos.combo10;
       if (totalMarmitas > 10) {
         const unitCombo10 = CONFIG.precos.combo10 / 10;
         precoBase += (totalMarmitas - 10) * unitCombo10;
       }
       faixa = 'combo10';
-    } else if (totalMarmitas >= 5) {
+    } else if (descontoAutomaticoAtivo && totalMarmitas >= 5) {
       precoBase = CONFIG.precos.combo5;
       if (totalMarmitas > 5) {
         const unitCombo5 = CONFIG.precos.combo5 / 5;
@@ -146,15 +173,14 @@ const Cart = (function() {
       faixa = 'avulso';
     }
 
-    // Acréscimo do peixe (sempre aplicado)
-    const acrescimoPeixe = qtdPeixe * CONFIG.precos.acrescimoPeixe;
-    // Acréscimo do feijão (R$20 fixo por pedido, se solicitado)
+    // O preço de combo pronto é fechado; o peixe já está contemplado no valor do card.
+    const acrescimoPeixe = comboProntoValido ? 0 : qtdPeixe * CONFIG.precos.acrescimoPeixe;
     const acrescimoFeijao = feijao ? CONFIG.precos.acrescimoFeijao : 0;
-    subtotal = precoBase + acrescimoPeixe + acrescimoFeijao;
+    const subtotal = precoBase + acrescimoPeixe + acrescimoFeijao;
 
-    // Valor "de" (sem combo) — pra mostrar economia
-    const valorSemCombo = totalMarmitas * CONFIG.precos.unitario + acrescimoPeixe;
-    const economia = Math.max(0, valorSemCombo - subtotal);
+    const valorSemCombo = totalMarmitas * CONFIG.precos.unitario
+      + qtdPeixe * CONFIG.precos.acrescimoPeixe;
+    const economia = descontoAutomaticoAtivo ? Math.max(0, valorSemCombo - subtotal) : 0;
 
     return {
       totalMarmitas,
@@ -169,7 +195,10 @@ const Cart = (function() {
       faixa,
       detalhes,
       temLowCarb,
-      lowCarbIncompleto: temLowCarb && totalMarmitas < 20,
+      pricingSource,
+      readyComboTitulo: comboProntoValido ? readyCombo.titulo : '',
+      descontoAutomaticoAtivo,
+      lowCarbIncompleto: descontoAutomaticoAtivo && temLowCarb && totalMarmitas < 20,
       precoMedio: totalMarmitas > 0 ? subtotal / totalMarmitas : 0,
     };
   }
@@ -190,6 +219,10 @@ const Cart = (function() {
       const obj = Object.fromEntries(items);
       localStorage.setItem('ss_cart', JSON.stringify(obj));
       localStorage.setItem('ss_feijao', feijao ? '1' : '0');
+      localStorage.setItem('ss_cart_pricing', JSON.stringify({
+        source: pricingSource,
+        readyCombo,
+      }));
     } catch (_) {}
   }
   function loadFromStorage() {
@@ -199,6 +232,32 @@ const Cart = (function() {
       const obj = JSON.parse(raw);
       items = new Map(Object.entries(obj).map(([k, v]) => [k, Number(v)]));
       feijao = localStorage.getItem('ss_feijao') === '1';
+
+      const rawPricing = localStorage.getItem('ss_cart_pricing');
+      if (!rawPricing) {
+        // Compatibilidade com carrinhos salvos antes desta regra.
+        pricingSource = 'builder';
+        readyCombo = null;
+        return;
+      }
+
+      const savedPricing = JSON.parse(rawPricing);
+      setPricingSource(savedPricing.source);
+      const combo = savedPricing.readyCombo;
+      if (pricingSource === 'ready-combo'
+        && combo
+        && Number.isFinite(Number(combo.preco))
+        && Number.isInteger(Number(combo.qtd))
+        && Number(combo.qtd) > 0) {
+        readyCombo = {
+          id: String(combo.id || ''),
+          titulo: String(combo.titulo || 'Combo pronto'),
+          preco: Number(combo.preco),
+          qtd: Number(combo.qtd),
+        };
+      } else {
+        setPricingSource('manual');
+      }
     } catch (_) {}
   }
 

@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 
 from flask import url_for
@@ -10,6 +11,61 @@ db = SQLAlchemy()
 def agora_utc():
     """Retorna a data atual em UTC para os registros persistidos."""
     return datetime.now(timezone.utc)
+
+
+PEDIDO_STATUS = ("aguardando", "preparando", "entregue")
+
+
+class Pedido(db.Model):
+    """Dados informados pelo cliente ao finalizar um pedido."""
+
+    __tablename__ = "pedidos"
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(120), nullable=False)
+    telefone = db.Column(db.String(25), nullable=False)
+    cep = db.Column(db.String(9), nullable=False)
+    bairro = db.Column(db.String(120), nullable=False)
+    rua = db.Column(db.String(180), nullable=False)
+    numero = db.Column(db.String(20), nullable=False)
+    forma_pagamento = db.Column(db.String(20), nullable=False)
+    observacoes = db.Column(db.Text, nullable=False, default="")
+    status = db.Column(db.String(20), nullable=False, default="aguardando", index=True)
+    criado_em = db.Column(db.DateTime(timezone=True), nullable=False, default=agora_utc, index=True)
+
+    @property
+    def whatsapp_url(self) -> str:
+        """Gera link direto para iniciar conversa no WhatsApp com o cliente."""
+        digitos = re.sub(r"\D", "", self.telefone or "")
+        if not digitos:
+            return ""
+        if len(digitos) in (10, 11):
+            digitos = "55" + digitos
+        return f"https://wa.me/{digitos}"
+
+    def to_dict(self):
+        """Formato consumido pelo painel administrativo (Kanban)."""
+        pagamento_labels = {
+            "pix": "Pix",
+            "dinheiro": "Dinheiro",
+            "credito": "Crédito",
+            "debito": "Débito",
+        }
+        return {
+            "id": self.id,
+            "nome": self.nome,
+            "telefone": self.telefone,
+            "whatsapp_url": self.whatsapp_url,
+            "cep": self.cep,
+            "bairro": self.bairro,
+            "rua": self.rua,
+            "numero": self.numero,
+            "forma_pagamento": self.forma_pagamento,
+            "forma_pagamento_label": pagamento_labels.get(self.forma_pagamento, self.forma_pagamento),
+            "observacoes": self.observacoes,
+            "status": self.status,
+            "criado_em": self.criado_em.isoformat() if self.criado_em else None,
+        }
 
 
 class Marmita(db.Model):

@@ -72,14 +72,10 @@ const UI = (function() {
     });
   }
 
-  // Calcula preço de um combo já considerando peixes (se existirem no combo)
+  // O preço configurado no card é o preço fechado do combo pronto.
   function calcularPrecoCombo(combo) {
-    if (combo.preco) {
-      // preço fixo + acréscimo de peixes inclusos
-      const qtdPeixe = combo.itens.reduce((acc, it) => {
-        return acc + (isPeixe(it.flavorId) ? it.qtd : 0);
-      }, 0);
-      return combo.preco + qtdPeixe * CONFIG.precos.acrescimoPeixe;
+    if (Number.isFinite(Number(combo.preco))) {
+      return Number(combo.preco);
     }
     // Combos sem preço fixo — calcula pelo total
     const temp = new Map();
@@ -139,14 +135,14 @@ const UI = (function() {
       `;
     }).join('');
 
-    // Event listeners nos steppers
+    // Alterações feitas no builder habilitam as faixas automáticas de quantidade.
     $$('#flavorsGrid .qty-stepper').forEach(stepper => {
       const flavorId = stepper.dataset.flavorId;
       stepper.querySelector('[data-action="inc"]').addEventListener('click', () => {
-        Cart.setQty(flavorId, Cart.getQty(flavorId) + 1);
+        Cart.setQty(flavorId, Cart.getQty(flavorId) + 1, 'builder');
       });
       stepper.querySelector('[data-action="dec"]').addEventListener('click', () => {
-        Cart.setQty(flavorId, Math.max(0, Cart.getQty(flavorId) - 1));
+        Cart.setQty(flavorId, Math.max(0, Cart.getQty(flavorId) - 1), 'builder');
       });
     });
   }
@@ -184,8 +180,24 @@ const UI = (function() {
     const faltaCombo30 = Math.max(0, 30 - calc.totalMarmitas);
     let progressoInfo;
 
+    if (calc.faixa === 'combo-pronto') {
+      progressoInfo = `
+        <div class="cart-combo-progress is-complete">
+          <div class="cart-combo-progress-label">
+            <span>✓ ${calc.readyComboTitulo} — preço fixo do combo pronto</span>
+          </div>
+        </div>
+      `;
+    } else if (!calc.descontoAutomaticoAtivo) {
+      progressoInfo = `
+        <div class="cart-combo-progress">
+          <div class="cart-combo-progress-label">
+            <span>Pedido avulso — descontos por quantidade são exclusivos do Monte seu combo</span>
+          </div>
+        </div>
+      `;
     // REGRA ESPECIAL LOW CARB — só aceita combo 20 (R$300)
-    if (calc.temLowCarb) {
+    } else if (calc.temLowCarb) {
       if (calc.totalMarmitas < 20) {
         const pct = (calc.totalMarmitas / 20) * 100;
         progressoInfo = `
@@ -269,7 +281,7 @@ const UI = (function() {
           <div class="cart-item-img">${flavor.imagem ? `<img src="${flavor.imagem}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : ''}</div>
           <div class="cart-item-info">
             <div class="cart-item-name">${flavor.nome}</div>
-            <div class="cart-item-meta">${flavor.categoria}${ehPeixe ? ' · +R$5' : ''}</div>
+            <div class="cart-item-meta">${flavor.categoria}${ehPeixe && calc.faixa !== 'combo-pronto' ? ' · +R$5' : ''}</div>
           </div>
           <div class="cart-item-actions">
             <div class="qty-stepper" data-flavor-id="${flavor.id}">
@@ -295,7 +307,8 @@ const UI = (function() {
       'combo20': 'Combo 20 aplicado',
       'combo30': 'Combo 30 aplicado',
       'combo20lowcarb': 'Combo 20 Low Carb',
-    }[calc.faixa];
+      'combo-pronto': `Preço fixo: ${calc.readyComboTitulo}`,
+    }[calc.faixa] || 'Preço unitário';
 
     foot.innerHTML = `
       ${calc.economia > 0 ? `
@@ -354,18 +367,18 @@ const UI = (function() {
       Cart.setFeijao(e.target.checked);
     });
 
-    // Handlers
+    // Editar o carrinho deixa de ser um combo pronto e não ativa faixas automáticas.
     $$('#cartBody .qty-stepper').forEach(stepper => {
       const flavorId = stepper.dataset.flavorId;
       stepper.querySelector('[data-action="inc"]').addEventListener('click', () => {
-        Cart.setQty(flavorId, Cart.getQty(flavorId) + 1);
+        Cart.setQty(flavorId, Cart.getQty(flavorId) + 1, 'manual');
       });
       stepper.querySelector('[data-action="dec"]').addEventListener('click', () => {
-        Cart.setQty(flavorId, Math.max(0, Cart.getQty(flavorId) - 1));
+        Cart.setQty(flavorId, Math.max(0, Cart.getQty(flavorId) - 1), 'manual');
       });
     });
     $$('#cartBody [data-action="remove"]').forEach(btn => {
-      btn.addEventListener('click', () => Cart.remove(btn.dataset.flavorId));
+      btn.addEventListener('click', () => Cart.remove(btn.dataset.flavorId, 'manual'));
     });
 
     $('#cartCheckoutBtn')?.addEventListener('click', () => {
@@ -419,7 +432,12 @@ const UI = (function() {
     // Hint
     hint.classList.remove('is-complete');
     hint.classList.remove('is-warning');
-    if (calc.temLowCarb && calc.totalMarmitas < 20) {
+    if (calc.faixa === 'combo-pronto') {
+      hint.textContent = `${calc.readyComboTitulo}: preço fixo do combo pronto.`;
+      hint.classList.add('is-complete');
+    } else if (!calc.descontoAutomaticoAtivo) {
+      hint.textContent = 'Descontos por quantidade são exclusivos do Monte seu combo.';
+    } else if (calc.temLowCarb && calc.totalMarmitas < 20) {
       hint.textContent = `⚠ Low Carb exige 20 marmitas — faltam ${20 - calc.totalMarmitas} (R$ 300,00)`;
       hint.classList.add('is-warning');
     } else if (calc.temLowCarb) {
