@@ -14,7 +14,7 @@ def agora_utc():
     return datetime.now(timezone.utc)
 
 
-PEDIDO_STATUS = ("aguardando", "preparando", "entregue")
+PEDIDO_STATUS = ("aguardando", "preparando", "entregue", "cancelado")
 
 
 class Pedido(db.Model):

@@ -511,6 +511,9 @@
     .kanban-column[data-status="entregue"] .kanban-column-header { background: var(--success-bg); border-bottom-color: #bbf7d0; }
     .kanban-column[data-status="entregue"] .kanban-column-header h3 { color: var(--success-text); }
     .kanban-column[data-status="entregue"] .kanban-count { background: #bbf7d0; color: var(--success-text); }
+    .kanban-column[data-status="cancelado"] .kanban-column-header { background: #fee2e2; border-bottom-color: #fecaca; }
+    .kanban-column[data-status="cancelado"] .kanban-column-header h3 { color: #991b1b; }
+    .kanban-column[data-status="cancelado"] .kanban-count { background: #fecaca; color: #991b1b; }
 
     .kanban-cards {
       flex: 1;
@@ -625,6 +628,7 @@
     .detail-status-badge { display: inline-block; padding: 4px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; }
     .detail-status-aguardando { background: #fef3c7; color: #92400e; }
     .detail-status-preparando { background: #dbeafe; color: #1e40af; }
+    .detail-status-cancelado { background: #fee2e2; color: #991b1b; }
     .detail-status-entregue { background: var(--success-bg); color: var(--success-text); }
     .detail-obs { margin-top: 16px; padding: 12px 16px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; font-size: 0.9rem; color: var(--gray-700); line-height: 1.6; white-space: pre-wrap; }
     .detail-items-box {
@@ -920,6 +924,38 @@
           {% endfor %}
         </div>
       </div>
+      <div class="kanban-column" data-status="cancelado">
+        <div class="kanban-column-header">
+          <h3>❌ Cancelados</h3>
+          <span class="kanban-count" id="count-cancelado">{{ pedidos|selectattr('status', 'equalto', 'cancelado')|list|length }}</span>
+        </div>
+        <div class="kanban-cards" id="cards-cancelado">
+          {% for p in pedidos if p.status == 'cancelado' %}
+          <div class="kanban-card" draggable="true" data-pedido-id="{{ p.id }}">
+            <div class="kanban-card-header">
+              <span class="kanban-card-id">#{{ p.id }}</span>
+              <span class="kanban-card-time">{{ p.criado_em.strftime('%d/%m/%y %H:%M') if p.criado_em else '—' }}</span>
+            </div>
+            <div class="kanban-card-name">{{ p.nome }}</div>
+            <div class="kanban-card-info">
+              {% if p.whatsapp_url %}
+              <a href="{{ p.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="kanban-whatsapp-link" title="Conversar no WhatsApp com {{ p.nome }}" onclick="event.stopPropagation()">
+                <span>📱 {{ p.telefone }}</span>
+                <span class="whatsapp-badge">WhatsApp ↗</span>
+              </a>
+              {% else %}
+              <span>📱 {{ p.telefone }}</span>
+              {% endif %}
+              <span>💳 {{ {'pix': 'Pix', 'dinheiro': 'Dinheiro', 'credito': 'Crédito', 'debito': 'Débito'}.get(p.forma_pagamento, p.forma_pagamento) }}</span>
+            </div>
+            <div class="kanban-card-footer">
+              <span class="kanban-badge-payment">{{ {'pix': 'Pix', 'dinheiro': 'Dinheiro', 'credito': 'Crédito', 'debito': 'Débito'}.get(p.forma_pagamento, p.forma_pagamento) }}</span>
+              <button class="btn-details" type="button" onclick="verDetalhes({{ p.id }})">🔍 Ver detalhes</button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
     </div>
 
     <!-- ========== MODAL DETALHES DO PEDIDO ========== -->
@@ -1037,7 +1073,7 @@
             <input type="file" id="imagem" name="imagem" accept=".jpg,.jpeg,.png,.webp,.gif"
               {% if not editar %}required{% endif %} onchange="previewImagem(event)">
             <small style="display: block; margin-top: 6px; color: var(--gray-500);">
-              Formatos aceitos: JPG, PNG, WEBP, GIF (máx. 5MB)
+              Formatos aceitos: JPG, JPEG, PNG, WEBP, GIF (máx. 5MB)
               {% if editar %} • Deixe em branco para manter a imagem atual{% endif %}
             </small>
             <img id="preview" class="image-preview" alt="Preview da imagem">
@@ -1129,7 +1165,7 @@
        KANBAN – Gestão de Pedidos (drag-and-drop + API)
        ======================================================== */
     const PEDIDOS_DATA = {{ pedidos_json|safe }};
-    const STATUS_LABELS = { aguardando: '⏳ Aguardando', preparando: '🔥 Preparando', entregue: '✅ Entregue' };
+    const STATUS_LABELS = { aguardando: '⏳ Aguardando', preparando: '🔥 Preparando', entregue: '✅ Entregue', cancelado: '❌ Cancelado' };
     const PAGAMENTO_LABELS = { pix: 'Pix', dinheiro: 'Dinheiro', credito: 'Crédito', debito: 'Débito' };
     const CATEGORIA_LABELS = { frango: 'Frango', carne: 'Carne', porco: 'Porco', peixe: 'Peixe', lowcarb: 'Low Carb', outros: 'Outros' };
 
@@ -1192,7 +1228,7 @@
     }
 
     function renderizarKanban() {
-      ['aguardando', 'preparando', 'entregue'].forEach(function(status) {
+      ['aguardando', 'preparando', 'entregue', 'cancelado'].forEach(function(status) {
         var container = document.getElementById('cards-' + status);
         var filtrados = PEDIDOS_DATA.filter(function(p) { return p.status === status; });
         container.innerHTML = '';
