@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import secrets
@@ -187,6 +188,49 @@ def validate_pedido_payload(payload):
     if len(observacoes) > 2000:
         raise ValueError("As observações devem ter no máximo 2.000 caracteres.")
 
+    raw_itens = payload.get("itens")
+    itens_limpos = []
+    if raw_itens is not None:
+        if not isinstance(raw_itens, list):
+            raise ValueError("Lista de itens do pedido inválida.")
+        for item in raw_itens:
+            if not isinstance(item, dict):
+                raise ValueError("Item do pedido inválido.")
+            item_nome = item.get("nome", "")
+            item_nome = item_nome.strip() if isinstance(item_nome, str) else ""
+            if not item_nome or len(item_nome) > 120:
+                raise ValueError("Nome de marmita inválido no pedido.")
+            try:
+                qtd = int(item.get("qtd", 0))
+            except (TypeError, ValueError):
+                raise ValueError("Quantidade inválida no pedido.")
+            if qtd <= 0 or qtd > 1000:
+                raise ValueError("A quantidade de cada marmita deve ser entre 1 e 1.000.")
+            item_id = item.get("id", "")
+            item_id = item_id.strip()[:150] if isinstance(item_id, str) else ""
+            item_cat = item.get("categoria", "")
+            item_cat = item_cat.strip().lower()[:30] if isinstance(item_cat, str) else ""
+            itens_limpos.append({
+                "id": item_id,
+                "nome": item_nome,
+                "categoria": item_cat,
+                "qtd": qtd,
+            })
+
+    feijao = bool(payload.get("feijao", False))
+    combo_titulo = text("combo_titulo")[:120]
+
+    raw_valor_total = payload.get("valor_total")
+    valor_total = None
+    if raw_valor_total is not None and raw_valor_total != "":
+        try:
+            valor_total = float(raw_valor_total)
+        except (TypeError, ValueError):
+            raise ValueError("Valor total do pedido inválido.")
+        if not math.isfinite(valor_total) or valor_total < 0:
+            raise ValueError("Valor total do pedido inválido.")
+        valor_total = round(valor_total, 2)
+
     return {
         "nome": nome,
         "telefone": telefone,
@@ -196,6 +240,10 @@ def validate_pedido_payload(payload):
         "numero": numero,
         "forma_pagamento": forma_pagamento,
         "observacoes": observacoes,
+        "itens_json": json.dumps(itens_limpos, ensure_ascii=False),
+        "feijao": feijao,
+        "combo_titulo": combo_titulo,
+        "valor_total": valor_total,
     }
 
 
@@ -505,6 +553,14 @@ def migrar_colunas():
                 colunas_pedidos = {coluna["name"] for coluna in db.inspect(conn).get_columns("pedidos")}
                 if "status" not in colunas_pedidos:
                     conn.execute(db.text("ALTER TABLE pedidos ADD COLUMN status VARCHAR(20) DEFAULT 'aguardando' NOT NULL"))
+                if "itens_json" not in colunas_pedidos:
+                    conn.execute(db.text("ALTER TABLE pedidos ADD COLUMN itens_json TEXT DEFAULT '[]' NOT NULL"))
+                if "feijao" not in colunas_pedidos:
+                    conn.execute(db.text("ALTER TABLE pedidos ADD COLUMN feijao BOOLEAN DEFAULT FALSE NOT NULL"))
+                if "combo_titulo" not in colunas_pedidos:
+                    conn.execute(db.text("ALTER TABLE pedidos ADD COLUMN combo_titulo VARCHAR(120) DEFAULT '' NOT NULL"))
+                if "valor_total" not in colunas_pedidos:
+                    conn.execute(db.text("ALTER TABLE pedidos ADD COLUMN valor_total FLOAT"))
                 # Garante que todos os pedidos tenham status válido
                 conn.execute(db.text("UPDATE pedidos SET status = 'aguardando' WHERE status IS NULL OR status = ''"))
     except Exception as e:

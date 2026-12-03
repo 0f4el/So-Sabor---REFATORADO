@@ -115,4 +115,26 @@ function assertMoney(actual, expected, message) {
   assertMoney(calculation.subtotal, 280, 'o preço fixo deve continuar após recarregar a página');
 }
 
+// Outros combos prontos sem "+ Peixe" no título somam o acréscimo de peixe escolhido.
+{
+  const cart = loadCart(createStorage());
+  cart.replaceWith({
+    id: 'combo-outro-com-peixe',
+    titulo: 'Combo Família Especial',
+    qtd: 5,
+    preco: 120,
+    itens: [
+      { flavorId: 'f1', qtd: 4 },
+      { flavorId: 'x1', qtd: 1 },
+    ],
+  });
+  const calculation = cart.calculate();
+
+  assert.equal(calculation.faixa, 'combo-pronto');
+  assert.equal(calculation.readyComboTitulo, 'Combo Família Especial');
+  assertMoney(calculation.precoBase, 120, 'preço base do combo pronto');
+  assertMoney(calculation.acrescimoPeixe, 5, 'combo pronto sem peixe no nome deve somar o acréscimo de R$ 5,00 para a marmita de peixe');
+  assertMoney(calculation.subtotal, 125, 'total deve somar o preço base + acréscimo de peixe');
+}
+
 console.log('cart-pricing.test.js: todos os testes passaram.');

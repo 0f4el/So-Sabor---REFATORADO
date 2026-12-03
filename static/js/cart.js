@@ -173,8 +173,10 @@ const Cart = (function() {
       faixa = 'avulso';
     }
 
-    // O preço de combo pronto é fechado; o peixe já está contemplado no valor do card.
-    const acrescimoPeixe = comboProntoValido ? 0 : qtdPeixe * CONFIG.precos.acrescimoPeixe;
+    // Combos prontos com "+ Peixe" no título já têm o acréscimo de peixe embutido no preço do card.
+    // Outros combos prontos (sem "+ Peixe" no título) devem somar R$ 5,00 por marmita de peixe escolhida.
+    const temPeixeInclusoNoCombo = readyCombo && /peixe/i.test(readyCombo.titulo);
+    const acrescimoPeixe = (comboProntoValido && temPeixeInclusoNoCombo) ? 0 : (qtdPeixe * CONFIG.precos.acrescimoPeixe);
     const acrescimoFeijao = feijao ? CONFIG.precos.acrescimoFeijao : 0;
     const subtotal = precoBase + acrescimoPeixe + acrescimoFeijao;
 

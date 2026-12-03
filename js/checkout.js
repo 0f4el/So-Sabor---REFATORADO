@@ -83,6 +83,26 @@ const Checkout = (function() {
   }
 
   async function saveOrder(data) {
+    const calc = data.calc || {};
+    const itens = (calc.detalhes || []).map(({ flavor, qtd }) => ({
+      id: flavor.id || '',
+      nome: flavor.nome || '',
+      categoria: flavor.categoria || '',
+      qtd,
+    }));
+    const faixaLabels = {
+      'avulso': 'Avulso',
+      'combo5': 'Combo 5',
+      'combo10': 'Combo 10',
+      'combo20': 'Combo 20',
+      'combo30': 'Combo 30',
+      'combo20lowcarb': 'Combo 20 Low Carb',
+    };
+    const comboTitulo = calc.faixa === 'combo-pronto'
+      ? (calc.readyComboTitulo || 'Combo pronto')
+      : (faixaLabels[calc.faixa] || '');
+    const adj = Cart.applyPaymentAdjustment(calc.subtotal || 0, data.pagamento);
+
     const response = await fetch('/api/pedidos', {
       method: 'POST',
       headers: {
@@ -98,6 +118,10 @@ const Checkout = (function() {
         numero: data.numero,
         pagamento: data.pagamento,
         observacoes: data.observacoes,
+        itens,
+        feijao: !!calc.feijao,
+        combo_titulo: comboTitulo,
+        valor_total: Number(adj.total.toFixed(2)),
       }),
     });
 

@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import datetime, timezone
 
@@ -30,8 +31,30 @@ class Pedido(db.Model):
     numero = db.Column(db.String(20), nullable=False)
     forma_pagamento = db.Column(db.String(20), nullable=False)
     observacoes = db.Column(db.Text, nullable=False, default="")
+    itens_json = db.Column(db.Text, nullable=False, default="[]")
+    feijao = db.Column(db.Boolean, nullable=False, default=False)
+    combo_titulo = db.Column(db.String(120), nullable=False, default="")
+    valor_total = db.Column(db.Float, nullable=True)
     status = db.Column(db.String(20), nullable=False, default="aguardando", index=True)
     criado_em = db.Column(db.DateTime(timezone=True), nullable=False, default=agora_utc, index=True)
+
+    @property
+    def itens(self):
+        """Retorna a lista de marmitas escolhidas no pedido."""
+        try:
+            data = json.loads(self.itens_json or "[]")
+            return data if isinstance(data, list) else []
+        except (TypeError, ValueError):
+            return []
+
+    @property
+    def total_marmitas(self) -> int:
+        """Soma a quantidade total de marmitas do pedido."""
+        return sum(
+            int(item.get("qtd", 0))
+            for item in self.itens
+            if isinstance(item, dict) and isinstance(item.get("qtd"), (int, float))
+        )
 
     @property
     def whatsapp_url(self) -> str:
@@ -51,6 +74,7 @@ class Pedido(db.Model):
             "credito": "Crédito",
             "debito": "Débito",
         }
+        itens = self.itens
         return {
             "id": self.id,
             "nome": self.nome,
@@ -63,6 +87,11 @@ class Pedido(db.Model):
             "forma_pagamento": self.forma_pagamento,
             "forma_pagamento_label": pagamento_labels.get(self.forma_pagamento, self.forma_pagamento),
             "observacoes": self.observacoes,
+            "itens": itens,
+            "total_marmitas": self.total_marmitas,
+            "feijao": bool(self.feijao),
+            "combo_titulo": self.combo_titulo or "",
+            "valor_total": round(float(self.valor_total), 2) if self.valor_total is not None else None,
             "status": self.status,
             "criado_em": self.criado_em.isoformat() if self.criado_em else None,
         }

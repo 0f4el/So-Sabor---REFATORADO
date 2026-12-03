@@ -627,6 +627,108 @@
     .detail-status-preparando { background: #dbeafe; color: #1e40af; }
     .detail-status-entregue { background: var(--success-bg); color: var(--success-text); }
     .detail-obs { margin-top: 16px; padding: 12px 16px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; font-size: 0.9rem; color: var(--gray-700); line-height: 1.6; white-space: pre-wrap; }
+    .detail-items-box {
+      margin-top: 6px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .detail-order-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--gray-200);
+      font-size: 0.85rem;
+      color: var(--gray-700);
+    }
+    .detail-combo-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .detail-items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .detail-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 8px;
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+    }
+    .detail-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .detail-qty-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 32px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--green);
+      color: white;
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .detail-item-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+    .detail-cat-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--gray-100);
+      color: var(--gray-600);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .detail-feijao-row {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .detail-items-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--gray-200);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+    .detail-items-empty {
+      font-size: 0.88rem;
+      color: var(--gray-500);
+      font-style: italic;
+    }
 
 
     @media (max-width: 768px) {
@@ -1029,6 +1131,12 @@
     const PEDIDOS_DATA = {{ pedidos_json|safe }};
     const STATUS_LABELS = { aguardando: '⏳ Aguardando', preparando: '🔥 Preparando', entregue: '✅ Entregue' };
     const PAGAMENTO_LABELS = { pix: 'Pix', dinheiro: 'Dinheiro', credito: 'Crédito', debito: 'Débito' };
+    const CATEGORIA_LABELS = { frango: 'Frango', carne: 'Carne', porco: 'Porco', peixe: 'Peixe', lowcarb: 'Low Carb', outros: 'Outros' };
+
+    function formatarMoeda(valor) {
+      if (valor === null || valor === undefined || isNaN(Number(valor))) return '';
+      return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
 
     function formatarData(iso) {
       if (!iso) return '—';
@@ -1061,6 +1169,10 @@
       div.draggable = true;
       div.dataset.pedidoId = p.id;
       const waUrl = p.whatsapp_url || getWhatsappUrl(p.telefone);
+      const totalMarmitas = Number(p.total_marmitas || 0);
+      const resumoPedido = totalMarmitas > 0
+        ? '<span>🍱 ' + totalMarmitas + ' marmita' + (totalMarmitas > 1 ? 's' : '') + (p.valor_total != null ? ' · ' + escapeHTML(formatarMoeda(p.valor_total)) : '') + '</span>'
+        : '';
       div.innerHTML =
         '<div class="kanban-card-header"><span class="kanban-card-id">#' + p.id + '</span><span class="kanban-card-time">' + formatarData(p.criado_em) + '</span></div>' +
         '<div class="kanban-card-name">' + escapeHTML(p.nome) + '</div>' +
@@ -1069,6 +1181,7 @@
             '<span>📱 ' + escapeHTML(p.telefone) + '</span>' +
             '<span class="whatsapp-badge">WhatsApp ↗</span>' +
           '</a>' +
+          resumoPedido +
           '<span>💳 ' + escapeHTML(getPagLabel(p)) + '</span>' +
         '</div>' +
         '<div class="kanban-card-footer"><span class="kanban-badge-payment">' + escapeHTML(getPagLabel(p)) + '</span>' +
@@ -1166,6 +1279,39 @@
           '<div class="detail-item"><label>Forma de Pagamento</label><span>' + escapeHTML(getPagLabel(p)) + '</span></div>' +
           '<div class="detail-item"><label>Status</label><span class="detail-status-badge ' + sc + '">' + sl + '</span></div>' +
           '<div class="detail-item detail-full"><label>Data do Pedido</label><span>' + formatarData(p.criado_em) + '</span></div>';
+
+        var itens = Array.isArray(p.itens) ? p.itens : [];
+        var itensHtml = '<div class="detail-item detail-full"><label>Marmitas Escolhidas</label><div class="detail-items-box">';
+        if (itens.length > 0) {
+          var totalMarmitas = Number(p.total_marmitas || 0) || itens.reduce(function(acc, it) { return acc + Number(it.qtd || 0); }, 0);
+          itensHtml += '<div class="detail-order-meta">' +
+            '<strong>🍱 ' + totalMarmitas + ' marmita' + (totalMarmitas !== 1 ? 's' : '') + '</strong>' +
+            (p.combo_titulo ? '<span class="detail-combo-badge">' + escapeHTML(p.combo_titulo) + '</span>' : '') +
+            '</div>';
+          itensHtml += '<div class="detail-items-list">';
+          itens.forEach(function(item) {
+            var catLabel = CATEGORIA_LABELS[item.categoria] || item.categoria || '';
+            itensHtml += '<div class="detail-item-row">' +
+              '<div class="detail-item-left">' +
+                '<span class="detail-qty-badge">' + Number(item.qtd || 0) + 'x</span>' +
+                '<span class="detail-item-name">' + escapeHTML(item.nome) + '</span>' +
+              '</div>' +
+              (catLabel ? '<span class="detail-cat-badge">' + escapeHTML(catLabel) + '</span>' : '') +
+              '</div>';
+          });
+          itensHtml += '</div>';
+          if (p.feijao) {
+            itensHtml += '<div class="detail-feijao-row">🫘 Feijão em todas as marmitas</div>';
+          }
+          if (p.valor_total !== null && p.valor_total !== undefined) {
+            itensHtml += '<div class="detail-items-footer"><span>Total do Pedido</span><span>' + escapeHTML(formatarMoeda(p.valor_total)) + '</span></div>';
+          }
+        } else {
+          itensHtml += '<div class="detail-items-empty">Nenhum item registrado para este pedido.</div>';
+        }
+        itensHtml += '</div></div>';
+        html += itensHtml;
+
         if (p.observacoes) {
           html += '<div class="detail-item detail-full"><label>Observações</label><div class="detail-obs">' + escapeHTML(p.observacoes) + '</div></div>';
         }
