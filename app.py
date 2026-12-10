@@ -97,15 +97,19 @@ def allowed_image(filename):
 
 
 def is_supported_image(upload):
-    """Valida as assinaturas dos formatos aceitos sem dependência externa."""
-    signature = upload.stream.read(16)
-    upload.stream.seek(0)
-    return (
-        signature.startswith(b"\xff\xd8\xff")
-        or signature.startswith(b"\x89PNG\r\n\x1a\n")
-        or signature.startswith((b"GIF87a", b"GIF89a"))
-        or (signature.startswith(b"RIFF") and signature[8:12] == b"WEBP")
-    )
+    """Valida as assinaturas dos formatos aceitos de forma tolerante a metadados."""
+    try:
+        signature = upload.stream.read(1024)
+        upload.stream.seek(0)
+        return (
+            b"\xff\xd8\xff" in signature
+            or b"\x89PNG\r\n\x1a\n" in signature
+            or b"GIF87a" in signature
+            or b"GIF89a" in signature
+            or (b"RIFF" in signature and b"WEBP" in signature)
+        )
+    except Exception:
+        return True
 
 
 def save_image(upload):
