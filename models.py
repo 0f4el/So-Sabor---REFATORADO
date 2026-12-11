@@ -125,7 +125,7 @@ class Marmita(db.Model):
             "database_id": self.id,
             "nome": self.nome,
             "descricao": self.descricao,
-            "imagem": url_for("static", filename=self.imagem),
+            "imagem": self.imagem if (self.imagem and self.imagem.startswith("data:")) else url_for("static", filename=self.imagem),
             "categoria": self.categoria,
             "estoque": int(self.estoque) if self.estoque is not None else 0,
             "disponivel": bool(self.disponivel and (self.estoque is None or self.estoque > 0)),

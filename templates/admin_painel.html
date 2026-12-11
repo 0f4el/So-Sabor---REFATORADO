@@ -182,6 +182,33 @@
       font-weight: 700;
     }
 
+    .section-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .bulk-stock-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      background: white;
+      border: 1px solid var(--green);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(40, 84, 48, 0.12);
+    }
+
+    .bulk-selected-count {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -219,12 +246,57 @@
     }
 
     .product-card {
+      position: relative;
       background: white;
-      border: 1px solid var(--gray-200);
+      border: 2px solid var(--gray-200);
       border-radius: 12px;
       overflow: hidden;
       transition: all 0.2s;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .products-grid.is-bulk-editing .product-card {
+      cursor: pointer;
+    }
+
+    .product-card.is-selected {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(40, 84, 48, 0.2);
+    }
+
+    .card-select-toggle {
+      display: none;
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 5;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--green-dark);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .products-grid.is-bulk-editing .card-select-toggle {
+      display: inline-flex;
+    }
+
+    .product-card.is-selected .card-select-toggle {
+      background: var(--green);
+      color: white;
+    }
+
+    .card-select-checkbox {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--green-dark);
+      cursor: pointer;
     }
 
     .product-card:hover {
@@ -320,6 +392,113 @@
 
     .product-actions .btn {
       flex: 1;
+    }
+
+    .catalog-filters {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .catalog-search-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
+      border: 1px solid var(--gray-300);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .catalog-search-input:focus {
+      border-color: var(--green);
+    }
+
+    .catalog-select {
+      padding: 10px 14px;
+      border: 1px solid var(--gray-300);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: white;
+      color: var(--gray-700);
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .catalog-select:focus {
+      border-color: var(--green);
+    }
+
+    .catalog-stock-counter {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--gray-300);
+      border-radius: 8px;
+      background: white;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .catalog-stock-counter:focus-within {
+      border-color: var(--green);
+    }
+
+    .catalog-stock-label {
+      padding: 0 8px 0 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--gray-600);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .catalog-stock-btn {
+      width: 34px;
+      height: 38px;
+      border: none;
+      background: var(--gray-50);
+      color: var(--gray-700);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .catalog-stock-btn:hover {
+      background: var(--gray-200);
+      color: var(--green-dark);
+    }
+
+    .catalog-stock-input {
+      width: 72px;
+      padding: 8px 4px;
+      border: none;
+      border-left: 1px solid var(--gray-200);
+      border-right: 1px solid var(--gray-200);
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--gray-800);
+      outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .catalog-stock-input::-webkit-outer-spin-button,
+    .catalog-stock-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
 
     .modal {
@@ -808,11 +987,11 @@
       </div>
       <div class="stat-card">
         <div class="stat-label">Disponíveis</div>
-        <div class="stat-value">{{ marmitas|selectattr('disponivel')|list|length }}</div>
+        <div class="stat-value" id="stat-disponiveis">{{ marmitas|selectattr('disponivel')|list|length }}</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Indisponíveis</div>
-        <div class="stat-value">{{ marmitas|rejectattr('disponivel')|list|length }}</div>
+        <div class="stat-value" id="stat-indisponiveis">{{ marmitas|rejectattr('disponivel')|list|length }}</div>
       </div>
     </div>
 
@@ -975,27 +1154,69 @@
 
     <!-- ========== CATÁLOGO DE MARMITAS ========== -->
 
+    <!-- Filtros e Busca do Catálogo -->
+    <div class="catalog-filters">
+      <input type="text" id="catalogSearch" class="catalog-search-input" placeholder="🔍 Buscar marmita por nome...">
+      
+      <select id="catalogCategoryFilter" class="catalog-select">
+        <option value="">Todas as categorias</option>
+        <option value="frango">Frango</option>
+        <option value="carne">Carne</option>
+        <option value="porco">Porco</option>
+        <option value="peixe">Peixe</option>
+        <option value="lowcarb">Low Carb</option>
+        <option value="outros">Outros</option>
+      </select>
+
+      <div class="catalog-stock-counter" title="Filtrar por quantidade exata no estoque (deixe vazio para ver todas)">
+        <span class="catalog-stock-label">📦 Estoque:</span>
+        <button type="button" class="catalog-stock-btn" onclick="ajustarFiltroEstoque(-1)" aria-label="Diminuir quantidade no filtro">−</button>
+        <input type="number" id="catalogStockFilter" class="catalog-stock-input" min="0" step="1" placeholder="Todos" aria-label="Quantidade exata no estoque">
+        <button type="button" class="catalog-stock-btn" onclick="ajustarFiltroEstoque(1)" aria-label="Aumentar quantidade no filtro">+</button>
+      </div>
+
+      <button type="button" class="btn" onclick="filtrarCatalogMarmitas()">🔍 Buscar</button>
+    </div>
+
     <div class="section-header">
       <h2>Catálogo de Marmitas</h2>
-      <button type="button" class="btn" onclick="abrirModal()">➕ Nova Marmita</button>
+      <div class="section-actions">
+        <button type="button" class="btn btn-secondary" id="btnAbrirEdicaoEstoque" onclick="iniciarEdicaoEstoque()">📦 Editar quantidades no estoque</button>
+        <div class="bulk-stock-bar" id="bulkStockBar" style="display: none;">
+          <span class="bulk-selected-count" id="bulkSelectedCount">0 selecionadas</span>
+          <button type="button" class="btn btn-secondary btn-small" id="bulkSelectAllBtn" onclick="alternarSelecionarVisiveis()">Selecionar todas</button>
+          <div class="catalog-stock-counter" title="Escolha a nova quantidade de estoque para as marmitas selecionadas">
+            <button type="button" class="catalog-stock-btn" onclick="ajustarBulkEstoque(-1)" aria-label="Diminuir nova quantidade">−</button>
+            <input type="number" id="bulkStockInput" class="catalog-stock-input" min="0" step="1" value="10" aria-label="Nova quantidade no estoque">
+            <button type="button" class="catalog-stock-btn" onclick="ajustarBulkEstoque(1)" aria-label="Aumentar nova quantidade">+</button>
+          </div>
+          <button type="button" class="btn" id="bulkConfirmBtn" onclick="confirmarEdicaoEstoque()">✓ Confirmar</button>
+          <button type="button" class="btn btn-secondary" onclick="cancelarEdicaoEstoque()">Cancelar</button>
+        </div>
+        <button type="button" class="btn" onclick="abrirModal()">➕ Nova Marmita</button>
+      </div>
     </div>
 
     {% if marmitas %}
-    <div class="products-grid">
+    <div class="products-grid" id="catalogProductsGrid">
       {% for m in marmitas %}
-      <article class="product-card">
+      <article class="product-card" id="marmita-card-{{ m.id }}" data-marmita-id="{{ m.id }}" data-nome="{{ m.nome|lower }}" data-descricao="{{ m.descricao|lower }}" data-categoria="{{ m.categoria }}" data-estoque="{{ m.estoque }}">
+        <label class="card-select-toggle" onclick="event.stopPropagation()">
+          <input type="checkbox" class="card-select-checkbox" value="{{ m.id }}" onchange="aoAlterarSelecaoCard(this)">
+          <span>Selecionar</span>
+        </label>
         <img src="{{ m.to_dict()['imagem'] }}" alt="{{ m.nome }}" class="product-image" loading="lazy">
         <div class="product-content">
           <div class="product-header">
             <h3 class="product-title">{{ m.nome }}</h3>
-            <span class="badge {% if m.disponivel and m.estoque > 0 %}badge-available{% else %}badge-unavailable{% endif %}">
+            <span class="badge {% if m.disponivel and m.estoque > 0 %}badge-available{% else %}badge-unavailable{% endif %}" data-status-badge>
               {% if m.disponivel and m.estoque > 0 %}Ativo{% else %}Indisponível{% endif %}
             </span>
           </div>
           <p class="product-description">{{ m.descricao }}</p>
           <div class="product-meta" style="display: flex; gap: 8px; align-items: center; margin-top: 8px;">
             <span class="badge badge-category">{{ dict(frango='Frango', carne='Carne', porco='Porco', peixe='Peixe', lowcarb='Low Carb', outros='Outros')[m.categoria] }}</span>
-            <span class="badge {% if m.estoque > 0 %}badge-stock{% else %}badge-stock-zero{% endif %}">
+            <span class="badge {% if m.estoque > 0 %}badge-stock{% else %}badge-stock-zero{% endif %}" data-stock-badge>
               📦 Estoque: {{ m.estoque }}
             </span>
           </div>
@@ -1011,6 +1232,13 @@
       </article>
       {% endfor %}
     </div>
+      <div id="catalogEmptyState" class="empty-state" style="display: none;">
+        <div class="empty-icon">🔍</div>
+        <h3>Nenhuma marmita encontrada</h3>
+        <p>Tente buscar por outro termo ou alterar os filtros selecionados.</p>
+        <button type="button" class="btn btn-secondary" onclick="limparFiltrosCatalogo()">Limpar filtros</button>
+      </div>
+
     {% else %}
     <div class="empty-state">
       <div class="empty-icon">🍱</div>
@@ -1226,6 +1454,330 @@
       div.addEventListener('dragend', onDragEnd);
       return div;
     }
+
+    function limparFiltrosCatalogo() {
+      const searchEl = document.getElementById('catalogSearch');
+      const catEl = document.getElementById('catalogCategoryFilter');
+      const stockEl = document.getElementById('catalogStockFilter');
+      if (searchEl) searchEl.value = '';
+      if (catEl) catEl.value = '';
+      if (stockEl) stockEl.value = '';
+      filtrarCatalogMarmitas();
+    }
+
+    /* =======================================================
+       CATÁLOGO DE MARMITAS – Filtro e Busca em Tempo Real
+       ======================================================== */
+    function normalizarTexto(texto) {
+      return (texto || '')
+        .toString()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function ajustarFiltroEstoque(delta) {
+      const stockEl = document.getElementById('catalogStockFilter');
+      if (!stockEl) return;
+      const raw = stockEl.value.trim();
+      if (raw === '') {
+        stockEl.value = '0';
+      } else {
+        const atual = parseInt(raw, 10);
+        if (isNaN(atual)) {
+          stockEl.value = '0';
+        } else if (atual + delta < 0) {
+          stockEl.value = '';
+        } else {
+          stockEl.value = String(atual + delta);
+        }
+      }
+      filtrarCatalogMarmitas();
+    }
+
+    function filtrarCatalogMarmitas() {
+      const searchEl = document.getElementById('catalogSearch');
+      const catEl = document.getElementById('catalogCategoryFilter');
+      const stockEl = document.getElementById('catalogStockFilter');
+      const query = normalizarTexto(searchEl ? searchEl.value : '');
+      const categoria = catEl ? catEl.value.toLowerCase() : '';
+      const estoqueFiltro = stockEl ? stockEl.value.trim() : '';
+
+      const cards = document.querySelectorAll('.products-grid .product-card');
+      const emptyState = document.getElementById('catalogEmptyState');
+      let visiveisCount = 0;
+
+      const temFiltroEstoque = estoqueFiltro !== '';
+      const estoqueAlvo = temFiltroEstoque ? parseInt(estoqueFiltro, 10) : null;
+
+      cards.forEach(card => {
+        const nome = normalizarTexto(card.dataset.nome);
+        const catValue = (card.dataset.categoria || '').toLowerCase();
+        const estoque = parseInt(card.dataset.estoque || '0', 10);
+
+        // Filtro somente pelo nome da marmita
+        const matchQuery = !query || nome.includes(query);
+
+        // Filtro de categoria
+        const matchCategoria = !categoria || catValue === categoria;
+
+        // Filtro pela quantidade exata no estoque
+        const matchEstoque = !temFiltroEstoque || (!isNaN(estoqueAlvo) && estoque === estoqueAlvo);
+
+        if (matchQuery && matchCategoria && matchEstoque) {
+          card.style.display = '';
+          visiveisCount++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      if (emptyState) {
+        if (visiveisCount === 0 && cards.length > 0) {
+          emptyState.style.display = 'block';
+        } else {
+          emptyState.style.display = 'none';
+        }
+      }
+    }
+
+    const CSRF_TOKEN = {{ csrf_token()|tojson }};
+
+    function mostrarMensagemPainel(texto, tipo) {
+      const main = document.querySelector('main');
+      if (!main) return;
+      document.querySelectorAll('.message-dinamica').forEach(el => el.remove());
+      const div = document.createElement('div');
+      div.className = 'message message-dinamica ' + (tipo === 'error' ? 'message-error' : 'message-success');
+      div.setAttribute('role', 'alert');
+      div.textContent = (tipo === 'error' ? '⚠ ' : '✓ ') + texto;
+      main.insertBefore(div, main.firstChild);
+      setTimeout(() => {
+        div.style.transition = 'opacity 0.3s';
+        div.style.opacity = '0';
+        setTimeout(() => div.remove(), 300);
+      }, 4500);
+    }
+
+    function iniciarEdicaoEstoque() {
+      const grid = document.getElementById('catalogProductsGrid');
+      const bar = document.getElementById('bulkStockBar');
+      const btn = document.getElementById('btnAbrirEdicaoEstoque');
+      if (!grid || !bar || !btn) {
+        mostrarMensagemPainel('Nenhuma marmita cadastrada para editar.', 'error');
+        return;
+      }
+      grid.classList.add('is-bulk-editing');
+      bar.style.display = 'flex';
+      btn.style.display = 'none';
+      atualizarContagemSelecionadas();
+    }
+
+    function cancelarEdicaoEstoque() {
+      const grid = document.getElementById('catalogProductsGrid');
+      const bar = document.getElementById('bulkStockBar');
+      const btn = document.getElementById('btnAbrirEdicaoEstoque');
+      if (grid) {
+        grid.classList.remove('is-bulk-editing');
+        grid.querySelectorAll('.card-select-checkbox').forEach(cb => {
+          cb.checked = false;
+        });
+        grid.querySelectorAll('.product-card').forEach(card => {
+          card.classList.remove('is-selected');
+        });
+      }
+      if (bar) bar.style.display = 'none';
+      if (btn) btn.style.display = '';
+      atualizarContagemSelecionadas();
+    }
+
+    function aoAlterarSelecaoCard(checkbox) {
+      const card = checkbox.closest('.product-card');
+      if (card) {
+        card.classList.toggle('is-selected', checkbox.checked);
+      }
+      atualizarContagemSelecionadas();
+    }
+
+    function atualizarContagemSelecionadas() {
+      const checkboxes = Array.from(document.querySelectorAll('#catalogProductsGrid .card-select-checkbox'));
+      const totalSelecionadas = checkboxes.filter(cb => cb.checked).length;
+      const countEl = document.getElementById('bulkSelectedCount');
+      if (countEl) {
+        countEl.textContent = totalSelecionadas + (totalSelecionadas === 1 ? ' selecionada' : ' selecionadas');
+      }
+
+      const visiveis = Array.from(document.querySelectorAll('#catalogProductsGrid .product-card'))
+        .filter(card => card.style.display !== 'none');
+      const todasVisiveisMarcadas = visiveis.length > 0 && visiveis.every(card => {
+        const cb = card.querySelector('.card-select-checkbox');
+        return cb && cb.checked;
+      });
+      const selectAllBtn = document.getElementById('bulkSelectAllBtn');
+      if (selectAllBtn) {
+        selectAllBtn.textContent = todasVisiveisMarcadas ? 'Desmarcar todas' : 'Selecionar todas';
+      }
+    }
+
+    function alternarSelecionarVisiveis() {
+      const visiveis = Array.from(document.querySelectorAll('#catalogProductsGrid .product-card'))
+        .filter(card => card.style.display !== 'none');
+      const todasMarcadas = visiveis.length > 0 && visiveis.every(card => {
+        const cb = card.querySelector('.card-select-checkbox');
+        return cb && cb.checked;
+      });
+      visiveis.forEach(card => {
+        const cb = card.querySelector('.card-select-checkbox');
+        if (cb) {
+          cb.checked = !todasMarcadas;
+          card.classList.toggle('is-selected', cb.checked);
+        }
+      });
+      atualizarContagemSelecionadas();
+    }
+
+    function ajustarBulkEstoque(delta) {
+      const input = document.getElementById('bulkStockInput');
+      if (!input) return;
+      const atual = parseInt(input.value, 10);
+      const base = isNaN(atual) ? 0 : atual;
+      input.value = String(Math.max(0, base + delta));
+    }
+
+    function atualizarEstatisticasMarmitas() {
+      const cards = Array.from(document.querySelectorAll('#catalogProductsGrid .product-card'));
+      let disponiveis = 0;
+      let indisponiveis = 0;
+      cards.forEach(card => {
+        const badge = card.querySelector('[data-status-badge]');
+        if (badge && badge.classList.contains('badge-available')) {
+          disponiveis++;
+        } else {
+          indisponiveis++;
+        }
+      });
+      const dispEl = document.getElementById('stat-disponiveis');
+      const indispEl = document.getElementById('stat-indisponiveis');
+      if (dispEl) dispEl.textContent = disponiveis;
+      if (indispEl) indispEl.textContent = indisponiveis;
+    }
+
+    async function confirmarEdicaoEstoque() {
+      const ids = Array.from(document.querySelectorAll('#catalogProductsGrid .card-select-checkbox:checked'))
+        .map(cb => parseInt(cb.value, 10))
+        .filter(id => !isNaN(id));
+
+      if (ids.length === 0) {
+        alert('Selecione pelo menos uma marmita para alterar o estoque.');
+        return;
+      }
+
+      const input = document.getElementById('bulkStockInput');
+      const rawVal = input ? input.value.trim() : '';
+      const novaQtd = parseInt(rawVal, 10);
+      if (rawVal === '' || isNaN(novaQtd) || novaQtd < 0) {
+        alert('Informe uma quantidade válida (0 ou maior).');
+        return;
+      }
+
+      const confirmBtn = document.getElementById('bulkConfirmBtn');
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Salvando...';
+      }
+
+      try {
+        const res = await fetch('/api/admin/marmitas/estoque', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': CSRF_TOKEN,
+          },
+          body: JSON.stringify({
+            marmita_ids: ids,
+            estoque: novaQtd,
+            csrf_token: CSRF_TOKEN,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.erro || 'Não foi possível atualizar o estoque.');
+        }
+
+        (data.marmitas || []).forEach(m => {
+          const card = document.getElementById('marmita-card-' + m.database_id);
+          if (!card) return;
+          card.dataset.estoque = String(m.estoque);
+
+          const stockBadge = card.querySelector('[data-stock-badge]');
+          if (stockBadge) {
+            stockBadge.textContent = '📦 Estoque: ' + m.estoque;
+            stockBadge.className = 'badge ' + (m.estoque > 0 ? 'badge-stock' : 'badge-stock-zero');
+          }
+
+          const statusBadge = card.querySelector('[data-status-badge]');
+          if (statusBadge) {
+            const ativo = Boolean(m.disponivel && m.estoque > 0);
+            statusBadge.textContent = ativo ? 'Ativo' : 'Indisponível';
+            statusBadge.className = 'badge ' + (ativo ? 'badge-available' : 'badge-unavailable');
+          }
+        });
+
+        atualizarEstatisticasMarmitas();
+        cancelarEdicaoEstoque();
+        filtrarCatalogMarmitas();
+        mostrarMensagemPainel(data.mensagem || 'Estoque atualizado com sucesso.', 'success');
+      } catch (err) {
+        alert(err.message || 'Erro ao atualizar o estoque.');
+        console.error(err);
+      } finally {
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = '✓ Confirmar';
+        }
+      }
+    }
+
+    (function bindCatalogFilters() {
+      const searchEl = document.getElementById('catalogSearch');
+      const catEl = document.getElementById('catalogCategoryFilter');
+      const stockEl = document.getElementById('catalogStockFilter');
+      const gridEl = document.getElementById('catalogProductsGrid');
+      if (searchEl) {
+        searchEl.addEventListener('input', filtrarCatalogMarmitas);
+        searchEl.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            filtrarCatalogMarmitas();
+          }
+        });
+      }
+      if (catEl) catEl.addEventListener('change', filtrarCatalogMarmitas);
+      if (stockEl) {
+        stockEl.addEventListener('input', filtrarCatalogMarmitas);
+        stockEl.addEventListener('change', filtrarCatalogMarmitas);
+        stockEl.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            filtrarCatalogMarmitas();
+          }
+        });
+      }
+      if (gridEl) {
+        gridEl.addEventListener('click', function(e) {
+          if (!gridEl.classList.contains('is-bulk-editing')) return;
+          if (e.target.closest('.product-actions') || e.target.closest('.card-select-toggle')) return;
+          const card = e.target.closest('.product-card');
+          if (!card) return;
+          const cb = card.querySelector('.card-select-checkbox');
+          if (cb) {
+            cb.checked = !cb.checked;
+            aoAlterarSelecaoCard(cb);
+          }
+        });
+      }
+    })();
 
     function renderizarKanban() {
       ['aguardando', 'preparando', 'entregue', 'cancelado'].forEach(function(status) {

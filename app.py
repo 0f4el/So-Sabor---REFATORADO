@@ -2,6 +2,8 @@ import json
 import math
 import os
 import re
+from io import BytesIO
+from PIL import Image
 import secrets
 import unicodedata
 from functools import wraps
@@ -12,6 +14,7 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import check_password_hash
+import base64
 from werkzeug.utils import secure_filename
 
 from catalog_seed import CATALOGO_INICIAL
@@ -118,17 +121,35 @@ def save_image(upload):
     if not allowed_image(upload.filename) or not is_supported_image(upload):
         raise ValueError("Envie uma imagem válida nos formatos JPG, JPEG, PNG, WEBP ou GIF.")
 
-    extension = secure_filename(upload.filename).rsplit(".", 1)[1].lower()
-    stored_name = f"{uuid4().hex}.{extension}"
-    upload.save(UPLOAD_DIR / stored_name)
-    return f"uploads/{stored_name}"
+    try:
+        from io import BytesIO
+        from PIL import Image
+
+        image = Image.open(upload.stream)
+        if image.mode in ("RGBA", "P"):
+            image = image.convert("RGB")
+        
+        # Redimensiona mantendo proporção para máximo de 600x600 pixels (ótimo para web e leve)
+        image.thumbnail((600, 600), Image.Resampling.LANCZOS)
+        
+        buffer = BytesIO()
+        image.save(buffer, format="JPEG", quality=80, optimize=True)
+        buffer.seek(0)
+        
+        encoded = base64.b64encode(buffer.read()).decode("utf-8")
+        return f"data:image/jpeg;base64,{encoded}"
+    except Exception:
+        # Fallback caso ocorra qualquer erro com PIL, codifica o arquivo original
+        upload.stream.seek(0)
+        file_bytes = upload.read()
+        upload.seek(0)
+        encoded = base64.b64encode(file_bytes).decode("utf-8")
+        return f"data:image/jpeg;base64,{encoded}"
 
 
 def remove_image(image_path):
-    if image_path and image_path.startswith("uploads/"):
-        file_path = STATIC_DIR / image_path
-        if file_path.is_file():
-            file_path.unlink()
+    # Com armazenamento em Base64 no banco, remoção de arquivos locais não é necessária.
+    pass
 
 
 def validate_marmita_form(form):
@@ -259,9 +280,13 @@ def csrf_token():
     return token
 
 
+def validar_csrf_valor(token):
+    expected = session.get("csrf_token", "")
+    return isinstance(token, str) and bool(token) and bool(expected) and secrets.compare_digest(token, expected)
+
+
 def validar_csrf():
-    token = request.form.get("csrf_token", "")
-    return bool(token) and secrets.compare_digest(token, session.get("csrf_token", ""))
+    return validar_csrf_valor(request.form.get("csrf_token", ""))
 
 
 def senha_admin_valida(password):
@@ -388,6 +413,49 @@ def atualizar_status_pedido(pedido_id):
 def listar_marmitas_api():
     marmitas = Marmita.query.filter_by(disponivel=True).order_by(Marmita.nome.asc()).all()
     return jsonify({"marmitas": [marmita.to_dict() for marmita in marmitas]})
+
+
+@app.post("/api/admin/marmitas/estoque")
+@admin_required
+def atualizar_estoque_em_lote():
+    """Atualiza a quantidade em estoque das marmitas selecionadas no painel."""
+    payload = request.get_json(silent=True) or {}
+    token = request.headers.get("X-CSRF-Token") or payload.get("csrf_token", "")
+    if not validar_csrf_valor(token):
+        return jsonify({"erro": "Sessão expirada. Atualize a página e tente novamente."}), 400
+
+    raw_ids = payload.get("marmita_ids")
+    if not isinstance(raw_ids, list) or not raw_ids:
+        return jsonify({"erro": "Selecione ao menos uma marmita para atualizar o estoque."}), 400
+
+    try:
+        marmita_ids = list({int(mid) for mid in raw_ids})
+    except (TypeError, ValueError):
+        return jsonify({"erro": "IDs de marmitas inválidos."}), 400
+
+    raw_estoque = payload.get("estoque")
+    if raw_estoque is None or isinstance(raw_estoque, bool):
+        return jsonify({"erro": "Informe uma quantidade válida para o estoque."}), 400
+    try:
+        novo_estoque = int(raw_estoque)
+    except (TypeError, ValueError):
+        return jsonify({"erro": "Informe um número inteiro válido para o estoque."}), 400
+    if novo_estoque < 0 or novo_estoque > 100000:
+        return jsonify({"erro": "O estoque deve ser entre 0 e 100.000."}), 400
+
+    marmitas = Marmita.query.filter(Marmita.id.in_(marmita_ids)).all()
+    if not marmitas:
+        return jsonify({"erro": "Nenhuma marmita encontrada para os IDs informados."}), 404
+
+    for marmita in marmitas:
+        marmita.estoque = novo_estoque
+        marmita.disponivel = novo_estoque > 0
+
+    db.session.commit()
+    return jsonify({
+        "mensagem": f"Estoque atualizado para {novo_estoque} em {len(marmitas)} marmita(s).",
+        "marmitas": [m.to_dict() for m in marmitas],
+    })
 
 
 @app.get("/admin/login")
