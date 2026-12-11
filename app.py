@@ -125,7 +125,10 @@ def save_image(upload):
         from io import BytesIO
         from PIL import Image
 
-        image = Image.open(upload.stream)
+        file_bytes = upload.read()
+        upload.seek(0)
+        
+        image = Image.open(BytesIO(file_bytes))
         if image.mode in ("RGBA", "P"):
             image = image.convert("RGB")
         
