@@ -132,8 +132,9 @@ def save_image(upload):
         if image.mode in ("RGBA", "P"):
             image = image.convert("RGB")
         
-        # Redimensiona mantendo proporção para máximo de 600x600 pixels (ótimo para web e leve)
-        image.thumbnail((600, 600), Image.Resampling.LANCZOS)
+        # Redimensiona mantendo proporção para máximo de 600x600 pixels (compatível com versões antigas e novas do Pillow)
+        resample_filter = getattr(Image, "Resampling", Image).LANCZOS
+        image.thumbnail((600, 600), resample_filter)
         
         buffer = BytesIO()
         image.save(buffer, format="JPEG", quality=80, optimize=True)
@@ -141,13 +142,16 @@ def save_image(upload):
         
         encoded = base64.b64encode(buffer.read()).decode("utf-8")
         return f"data:image/jpeg;base64,{encoded}"
-    except Exception:
+    except Exception as e:
         # Fallback caso ocorra qualquer erro com PIL, codifica o arquivo original
-        upload.stream.seek(0)
-        file_bytes = upload.read()
-        upload.seek(0)
-        encoded = base64.b64encode(file_bytes).decode("utf-8")
-        return f"data:image/jpeg;base64,{encoded}"
+        try:
+            upload.stream.seek(0)
+            file_bytes = upload.read()
+            upload.seek(0)
+            encoded = base64.b64encode(file_bytes).decode("utf-8")
+            return f"data:image/jpeg;base64,{encoded}"
+        except Exception:
+            raise ValueError(f"Erro ao processar imagem: {str(e)}")
 
 
 def remove_image(image_path):
