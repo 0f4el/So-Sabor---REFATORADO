@@ -622,12 +622,18 @@ def migrar_colunas():
     try:
         with db.engine.begin() as conn:
             tabelas = set(db.inspect(conn).get_table_names())
+            dialect_name = db.engine.dialect.name
             if "marmitas" in tabelas:
                 colunas = {coluna["name"] for coluna in db.inspect(conn).get_columns("marmitas")}
                 if "estoque" not in colunas:
                     conn.execute(db.text("ALTER TABLE marmitas ADD COLUMN estoque INTEGER DEFAULT 10"))
                 conn.execute(db.text("UPDATE marmitas SET disponivel = FALSE WHERE estoque <= 0"))
 
+                if dialect_name == "postgresql":
+                    try:
+                        conn.execute(db.text("ALTER TABLE marmitas ALTER COLUMN imagem TYPE TEXT USING imagem::TEXT"))
+                    except Exception:
+                        pass
             if "pedidos" in tabelas:
                 colunas_pedidos = {coluna["name"] for coluna in db.inspect(conn).get_columns("pedidos")}
                 if "status" not in colunas_pedidos:

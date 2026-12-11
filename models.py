@@ -106,7 +106,7 @@ class Marmita(db.Model):
     slug = db.Column(db.String(150), unique=True, nullable=False, index=True)
     nome = db.Column(db.String(120), nullable=False, index=True)
     descricao = db.Column(db.Text, nullable=False)
-    imagem = db.Column(db.String(255), nullable=False)
+    imagem = db.Column(db.Text, nullable=False)
     categoria = db.Column(db.String(30), nullable=False, default="outros", index=True)
     estoque = db.Column(db.Integer, nullable=False, default=10)
     disponivel = db.Column(db.Boolean, nullable=False, default=True, index=True)
